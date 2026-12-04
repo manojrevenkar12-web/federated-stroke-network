@@ -1,0 +1,28 @@
+# Coordinator and three hospitals over mutual TLS. Run `docker compose run --rm pki` once, then `docker compose up`.
+# Each hospital container builds only its own records; the coordinator receives updates and writes the audit log.
+x-node: &node
+  build: .
+  volumes: ["certs:/certs"]
+  depends_on: [coordinator]
+services:
+  pki:
+    build: .
+    command: ["pki", "--out", "/certs", "--host", "coordinator", "--sites", "geneva_cc,milan_cc,lyon_pc"]
+    volumes: ["certs:/certs"]
+    profiles: ["setup"]
+  coordinator:
+    build: .
+    command: ["coordinator", "--certs", "/certs", "--expected", "3", "--rounds", "10", "--out", "/out"]
+    volumes: ["certs:/certs:ro", "out:/out"]
+  geneva:
+    <<: *node
+    command: ["site", "--name", "geneva_cc", "--certs", "/certs", "--host", "coordinator", "--rounds", "10"]
+  milan:
+    <<: *node
+    command: ["site", "--name", "milan_cc", "--certs", "/certs", "--host", "coordinator", "--rounds", "10"]
+  lyon:
+    <<: *node
+    command: ["site", "--name", "lyon_pc", "--certs", "/certs", "--host", "coordinator", "--rounds", "10"]
+volumes:
+  certs: {}
+  out: {}

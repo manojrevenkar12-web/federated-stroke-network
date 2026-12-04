@@ -1,0 +1,13 @@
+# Same checks as .github/workflows/ci.yml, for a GitLab instance.
+stages: [test]
+test:
+  stage: test
+  image: python:3.12
+  script:
+    - pip install --index-url https://download.pytorch.org/whl/cpu torch
+    - pip install -e ".[dev]"
+    - ruff check .
+    - pytest -q
+    - fsn report && git diff --exit-code README.md
+    - fsn check
+    - fsn demo --rounds 5

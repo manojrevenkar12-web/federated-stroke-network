@@ -1,0 +1,26 @@
+# Every design runs on the same simulated network per seed. Settings below were chosen on dev seeds only.
+hospital:
+  common: {rounds: 40, lr: 0.05, batch: 32}
+  designs:
+    local: {mode: local}
+    central: {mode: central}
+    fedavg: {}
+    fedprox: {prox_mu: 0.01}
+    fedavg_no_gate: {gate: false}
+    secure: {secure: true}
+    secure_dp_eps3: {secure: true, dp_target_eps: 3.0, rounds: 10, batch: 64, dp_lr: 0.3, dp_clip: 3.0}
+  privacy_curve:   # same private settings at other budgets
+    secure_dp_eps1: {secure: true, dp_target_eps: 1.0, rounds: 10, batch: 64, dp_lr: 0.3, dp_clip: 3.0}
+    secure_dp_eps8: {secure: true, dp_target_eps: 8.0, rounds: 10, batch: 64, dp_lr: 0.3, dp_clip: 3.0}
+  leakage:         # a deliberately overfitted pooled model, to show what the attack finds when there is something to find
+    central_overfit: {mode: central, rounds: 150, early_stop: false}
+  attack: {flip: [leuven_pc], boost: [krakow_pc]}
+  attack_rules: [fedavg, trimmed_mean, median, norm_clip]
+edge:
+  common: {task: triage, rounds: 40, lr: 0.05, batch: 16, target_auroc: 0.90}
+  designs:
+    edge_local: {mode: local}
+    edge_fedavg: {}
+    edge_secure: {secure: true}
+    edge_q8: {codec: q8}
+    edge_topk: {codec: topk}

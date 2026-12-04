@@ -1,0 +1,79 @@
+# Pre-registered after dev (seeds 1-3) and before held-out (seeds 101-103). Thresholds sit at or below dev values.
+checks:
+  - id: federated_beats_local
+    owner: Clinical partners
+    claim: The federated model beats each hospital training alone (network AUROC)
+    metric: summary.fedavg.auroc
+    compare: summary.local.auroc
+    op: gt                      # dev 0.761 vs 0.719
+  - id: federated_close_to_pooled
+    owner: Clinical partners
+    claim: Federated training reaches at least 97% of the AUROC of pooling all data, which the law does not allow
+    metric: summary.fedavg.auroc
+    ratio_to: summary.central.auroc
+    op: ge
+    value: 0.97                 # dev 1.007
+  - id: worst_hospital_gains
+    owner: Rural hospitals
+    claim: The worst-served hospital does better with the federated model than with its own
+    metric: summary.fedavg.worst_site_auroc
+    compare: summary.local.worst_site_auroc
+    op: gt                      # dev 0.689 vs 0.632
+  - id: secure_aggregation_free
+    owner: Platform
+    claim: Secure aggregation costs less than 1% AUROC
+    metric: summary.secure.auroc
+    ratio_to: summary.fedavg.auroc
+    op: ge
+    value: 0.99                 # dev 1.000
+  - id: privacy_budget_met
+    owner: Data protection
+    claim: Every hospital stays within epsilon 3 (delta 1e-5) in the private design
+    metric: summary.secure_dp_eps3.epsilon
+    op: le
+    value: 3.0                  # dev 3.00
+  - id: privacy_utility
+    owner: Clinical partners
+    claim: At epsilon 3 the model keeps at least 95% of the non-private AUROC
+    metric: summary.secure_dp_eps3.auroc
+    ratio_to: summary.fedavg.auroc
+    op: ge
+    value: 0.95                 # dev 0.975
+  - id: quality_gate_helps
+    owner: Data stewards
+    claim: The ingestion gate raises AUROC on the sites' own faulty exports
+    metric: summary.fedavg.auroc
+    compare: summary.fedavg_no_gate.auroc
+    op: gt                      # dev 0.761 vs 0.739
+  - id: robust_under_attack
+    owner: Security
+    claim: With one label-flipping and one boosting hospital, median aggregation beats plain FedAvg
+    metric: summary.attack_median.auroc
+    compare: summary.attack_fedavg.auroc
+    op: gt                      # dev 0.753 vs 0.718
+  - id: private_model_leaks_less
+    owner: Data protection
+    claim: The membership attack gains less on the private model than on an overfitted pooled model
+    metric: summary.secure_dp_eps3.mia_advantage
+    compare: summary.central_overfit.mia_advantage
+    op: lt                      # dev 0.038 vs 0.218
+  - id: ambulances_gain
+    owner: Pre-hospital care
+    claim: Federated LVO triage beats each ambulance training alone
+    metric: summary.edge_fedavg.auroc
+    compare: summary.edge_local.auroc
+    op: gt                      # dev 0.941 vs 0.866
+  - id: dropouts_survived
+    owner: Platform
+    claim: Secure aggregation with ambulances dropping mid-round keeps 99% of AUROC
+    metric: summary.edge_secure.auroc
+    ratio_to: summary.edge_fedavg.auroc
+    op: ge
+    value: 0.99                 # dev 1.000, 117 dropped units recovered per run
+  - id: compression_saves_co2
+    owner: Sustainability
+    claim: 8-bit updates cut ambulance-network CO2 by more than 20%
+    metric: summary.edge_q8.co2_g
+    ratio_to: summary.edge_fedavg.co2_g
+    op: lt
+    value: 0.80                 # dev 0.63

@@ -1,0 +1,34 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest -q
+      - name: Reports are generated, not hand-edited
+        run: |
+          fsn report
+          git diff --exit-code README.md
+      - name: Held-out lock (and the claims, printed)
+        run: fsn check
+      - name: Federation over mutual TLS
+        run: fsn demo --rounds 5
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - run: docker compose run --rm pki
+      - run: docker compose up -d coordinator
+      - run: docker compose up geneva milan lyon
+      - name: Coordinator finished all rounds
+        run: |
+          docker compose logs coordinator
+          test "$(docker wait "$(docker compose ps -aq coordinator)")" = "0"
+          docker compose logs coordinator | grep -q '"rounds": 10'

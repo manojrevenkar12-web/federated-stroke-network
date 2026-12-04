@@ -1,0 +1,43 @@
+# The simulated stroke network. Training code never reads truth fields (core volume, LVO flag for hospital models,
+# corruption labels); only the lab does.
+hospitals:
+  # id, country (grid carbon), kind, patients per year, scanner noise, thrombectomy on site
+  - {id: geneva_cc,    country: CH, kind: comprehensive, n: 1100, noise: 0.10, thrombectomy: true}
+  - {id: milan_cc,     country: IT, kind: comprehensive, n: 1000, noise: 0.14, thrombectomy: true}
+  - {id: barcelona_cc, country: ES, kind: comprehensive, n: 900,  noise: 0.12, thrombectomy: true}
+  - {id: lyon_pc,      country: FR, kind: primary,       n: 600,  noise: 0.18, thrombectomy: false}
+  - {id: leuven_pc,    country: BE, kind: primary,       n: 550,  noise: 0.16, thrombectomy: false}
+  - {id: krakow_pc,    country: PL, kind: primary,       n: 500,  noise: 0.22, thrombectomy: false}
+  - {id: alpine_rural, country: AT, kind: rural,         n: 180,  noise: 0.26, thrombectomy: false}
+  - {id: coastal_rural, country: PT, kind: rural,        n: 150,  noise: 0.28, thrombectomy: false}
+case_mix:            # severity shift and age shift by hospital kind (non-IID)
+  comprehensive: {nihss_shift: 3.0, age_shift: -2.0}
+  primary:       {nihss_shift: 0.0, age_shift: 1.0}
+  rural:         {nihss_shift: -1.0, age_shift: 4.0}
+image_size: 16
+test_share: 0.25     # each hospital keeps a local test split; the global test set is the union
+data_faults:         # real-world ingestion problems the quality gate must handle
+  glucose_mmol_site: krakow_pc       # sends glucose in mmol/L for a share of records
+  glucose_mmol_share: 0.6
+  duplicate_site: milan_cc           # exports the same patients twice
+  duplicate_share: 0.15
+  scanner_fault_site: lyon_pc        # blank or saturated images
+  scanner_fault_share: 0.12
+  missing_share: 0.04                # values missing at random everywhere
+edge:                 # ambulance units: pre-hospital LVO triage, tiny data, unreliable links
+  units: 40
+  cases: [15, 80]
+  online: 0.7        # chance a unit is reachable in a round
+  drop_mid_round: 0.1
+carbon_g_per_kwh:    # assumed grid intensity by country
+  CH: 40
+  FR: 60
+  ES: 150
+  IT: 300
+  BE: 160
+  PL: 700
+  AT: 110
+  PT: 170
+  EDGE: 300
+dev_seeds: [1, 2, 3]
+heldout_seeds: [101, 102, 103]
